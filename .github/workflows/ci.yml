@@ -51,6 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        esphome-version: ["2026.3.1", "2026.12.1"]
         config:
           - tests/configs/compile_test.yaml
           - tests/configs/minimal.yaml
@@ -66,7 +67,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
-      - run: pip install esphome==2026.3.1
+      - run: pip install esphome==${{ matrix.esphome-version }}
       - name: Compile
         id: compile
         run: |
@@ -195,7 +196,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        esphome-version: ["2026.3.1", "2026.11.0"]
+        esphome-version: ["2026.3.1", "2026.11.0", "2026.12.1"]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
@@ -203,7 +204,12 @@ jobs:
           python-version: "3.12"
           cache: "pip"
       - run: pip install pytest==9.0.2 esphome==${{ matrix.esphome-version }}
+      # ESPHome 2026.12+ pulls ArduinoJson into entity_base.h; the C++ compat probe needs its headers.
+      - name: Fetch ArduinoJson headers
+        run: git clone --depth 1 --branch v7.4.3 https://github.com/bblanchon/ArduinoJson.git /tmp/ArduinoJson
       - run: pytest tests/python/ -v --tb=short
+        env:
+          CPLUS_INCLUDE_PATH: /tmp/ArduinoJson/src
 
   ci-ok:
     if: always()
