@@ -248,6 +248,19 @@ async def to_code(config):
     cg.add_library("jgromes/RadioLib", "8.0.0")
     cg.add_library("SPI", None)
 
+    # RadioLib's ESP-IDF HAL (src/hal/ESP-IDF/EspHal.cpp) includes driver/ledc.h.
+    # Newer ESPHome releases exclude esp_driver_ledc from the IDF build by default
+    # (DEFAULT_EXCLUDED_IDF_COMPONENTS), and the CMakeLists ESPHome generates for
+    # PlatformIO libraries only REQUIRES the non-excluded built-in components.
+    # Without this, the build fails with "driver/ledc.h: No such file or directory".
+    if CORE.is_esp32:
+        try:
+            from esphome.components.esp32 import include_builtin_idf_component
+
+            include_builtin_idf_component("esp_driver_ledc")
+        except ImportError:
+            pass  # Older ESPHome without IDF component exclusion
+
     # Exclude all unused RadioLib modules to reduce firmware binary size.
     # This project only uses CC1101; all other radio drivers and protocol
     # decoders are dead code.  RadioLib v8.0.0 honours RADIOLIB_EXCLUDE_*
